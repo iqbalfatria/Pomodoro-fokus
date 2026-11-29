@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Setiap pengguna hanya bisa membaca dan menulis dokumennya sendiri: users/{uid}.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['tasks', 'history', 'settings', 'stats', 'activeId', 'updatedAt'])
+        && request.resource.data.tasks is list
+        && request.resource.data.tasks.size() <= 500
+        && request.resource.data.history is list
+        && request.resource.data.history.size() <= 2000
+        && request.resource.data.settings is map
+        && request.resource.data.stats is map
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Semua path lain tertutup.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

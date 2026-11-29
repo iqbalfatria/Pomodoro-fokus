@@ -16,44 +16,54 @@
   const isId = (v) => typeof v === "string" && /^[a-z0-9]{1,20}$/i.test(v);
   const arr = (v) => (Array.isArray(v) ? v : []);
 
-  const rawSet = store.get("fh.settings", {}) || {};
-  let settings = {
-    focus: int(rawSet.focus, 1, 120, 25),
-    short: int(rawSet.short, 1, 60, 5),
-    long: int(rawSet.long, 1, 90, 15),
-    auto: rawSet.auto === true,
-    sound: rawSet.sound !== false,
-    tone: ["custom", "bell", "digital", "soft"].includes(rawSet.tone) ? rawSet.tone : "custom",
-    volume: int(rawSet.volume, 10, 100, 70),
-    customSoundV1: rawSet.customSoundV1 === true
-  };
-  if (!settings.customSoundV1) { settings.tone = "custom"; settings.customSoundV1 = true; }
-
+  const SAMPLE_TASKS = () => [
+    { id: uid(), name: "Contoh: Baca bab 3 untuk rapat Senin", est: 2, done: 0, completed: false },
+    { id: uid(), name: "Contoh: Balas email klien", est: 1, done: 1, completed: false },
+    { id: uid(), name: "Contoh: Rapikan folder desain", est: 1, done: 1, completed: true }
+  ];
   const cleanTask = (t) => (t && isId(t.id) && str(t.name, 140)) ? {
     id: t.id, name: str(t.name, 140), est: int(t.est, 1, 8, 1), done: int(t.done, 0, 999, 0), completed: t.completed === true
   } : null;
-  const rawTasks = store.get("fh.tasks", null);
-  let tasks = Array.isArray(rawTasks) ? rawTasks.map(cleanTask).filter(Boolean).slice(0, 500) : null;
-  if (!tasks) {
-    tasks = [
-      { id: uid(), name: "Contoh: Baca bab 3 untuk rapat Senin", est: 2, done: 0, completed: false },
-      { id: uid(), name: "Contoh: Balas email klien", est: 1, done: 1, completed: false },
-      { id: uid(), name: "Contoh: Rapikan folder desain", est: 1, done: 1, completed: true }
-    ];
+
+  // Dipakai untuk data dari localStorage maupun dari akun (Firestore).
+  function cleanState(raw, withSamples) {
+    const rs = raw.settings && typeof raw.settings === "object" ? raw.settings : {};
+    const s = {
+      focus: int(rs.focus, 1, 120, 25),
+      short: int(rs.short, 1, 60, 5),
+      long: int(rs.long, 1, 90, 15),
+      auto: rs.auto === true,
+      sound: rs.sound !== false,
+      tone: ["custom", "bell", "digital", "soft"].includes(rs.tone) ? rs.tone : "custom",
+      volume: int(rs.volume, 10, 100, 70),
+      customSoundV1: rs.customSoundV1 === true
+    };
+    if (!s.customSoundV1) { s.tone = "custom"; s.customSoundV1 = true; }
+
+    let t = Array.isArray(raw.tasks) ? raw.tasks.map(cleanTask).filter(Boolean).slice(0, 500) : null;
+    if (!t) t = withSamples ? SAMPLE_TASKS() : [];
+    const a = isId(raw.activeId) && t.some(x => x.id === raw.activeId) ? raw.activeId : (t.find(x => !x.completed)?.id || null);
+    const rst = raw.stats && typeof raw.stats === "object" ? raw.stats : {};
+    const st = rst.day === todayKey
+      ? { day: todayKey, pomo: int(rst.pomo, 0, 1e5, 0), min: int(rst.min, 0, 1e7, 0) }
+      : { day: todayKey, pomo: 0, min: 0 };
+    const h = arr(raw.history).map(x => (x && isId(x.id) && str(x.name, 140)) ? {
+      id: x.id, name: str(x.name, 140), pomo: int(x.pomo, 0, 999, 0), est: int(x.est, 1, 8, 1), at: int(x.at, 0, Date.now() + 864e5, Date.now())
+    } : null).filter(Boolean).slice(-2000);
+    // Catat tugas yang sudah selesai tapi belum ada di riwayat (misalnya data lama)
+    t.forEach(x => {
+      if (x.completed && !h.some(y => y.id === x.id)) h.push({ id: x.id, name: x.name, pomo: x.done, est: x.est, at: Date.now() });
+    });
+    return { settings: s, tasks: t, activeId: a, stats: st, history: h };
   }
-  const rawActive = store.get("fh.active", null);
-  let activeId = isId(rawActive) && tasks.some(t => t.id === rawActive) ? rawActive : (tasks.find(t => !t.completed)?.id || null);
-  const rawStats = store.get("fh.stats", {}) || {};
-  let stats = rawStats.day === todayKey
-    ? { day: todayKey, pomo: int(rawStats.pomo, 0, 1e5, 0), min: int(rawStats.min, 0, 1e7, 0) }
-    : { day: todayKey, pomo: 0, min: 0 };
-  let history = arr(store.get("fh.history", [])).map(h => (h && isId(h.id) && str(h.name, 140)) ? {
-    id: h.id, name: str(h.name, 140), pomo: int(h.pomo, 0, 999, 0), est: int(h.est, 1, 8, 1), at: int(h.at, 0, Date.now() + 864e5, Date.now())
-  } : null).filter(Boolean).slice(-2000);
-  // Catat tugas yang sudah selesai tapi belum ada di riwayat (misalnya data lama)
-  tasks.forEach(t => {
-    if (t.completed && !history.some(h => h.id === t.id)) history.push({ id: t.id, name: t.name, pomo: t.done, est: t.est, at: Date.now() });
-  });
+
+  let { settings, tasks, activeId, stats, history } = cleanState({
+    settings: store.get("fh.settings", {}),
+    tasks: store.get("fh.tasks", null),
+    activeId: store.get("fh.active", null),
+    stats: store.get("fh.stats", {}),
+    history: store.get("fh.history", [])
+  }, true);
   let filter = "all";
   let newEst = 1;
 
@@ -63,7 +73,12 @@
   let endAt = null;          // timestamp saat berjalan
   let tick = null;
 
-  const save = () => { store.set("fh.tasks", tasks); store.set("fh.active", activeId); store.set("fh.stats", stats); store.set("fh.settings", settings); store.set("fh.history", history); };
+  const getState = () => ({ settings, tasks, activeId, stats, history });
+  let silent = false; // true saat menerapkan data dari akun, supaya tidak dikirim balik
+  const save = () => {
+    store.set("fh.tasks", tasks); store.set("fh.active", activeId); store.set("fh.stats", stats); store.set("fh.settings", settings); store.set("fh.history", history);
+    if (!silent) document.dispatchEvent(new CustomEvent("fh:change"));
+  };
 
   function logComplete(t) {
     history = history.filter(h => h.id !== t.id);
@@ -424,6 +439,33 @@
     el.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 4000);
   }
+
+  // ----- Jembatan untuk sinkronisasi akun (sync.js) -----
+  function syncSettingsInputs() {
+    $("setFocus").value = settings.focus; $("setShort").value = settings.short; $("setLong").value = settings.long;
+    $("setAuto").checked = settings.auto; $("setSound").checked = settings.sound;
+    $("setTone").value = settings.tone; $("setVol").value = settings.volume;
+  }
+  function applyState(raw) {
+    // Jangan ganggu pengguna yang sedang mengganti nama tugas; coba lagi sebentar lagi.
+    if (document.activeElement && document.activeElement.classList.contains("edit-input")) {
+      setTimeout(() => applyState(raw), 1500); return;
+    }
+    const next = cleanState(raw || {}, false);
+    if (JSON.stringify(next) === JSON.stringify(getState())) return;
+    const oldTotal = total();
+    ({ settings, tasks, activeId, stats, history } = next);
+    if (!endAt && remaining === oldTotal) remaining = total();
+    silent = true; save(); silent = false;
+    syncSettingsInputs(); renderTasks();
+    if (dlg.open) renderHistory();
+    reschedule();
+  }
+  window.FokusApp = {
+    getState: () => JSON.parse(JSON.stringify(getState())),
+    applyState,
+    sampleNames: SAMPLE_TASKS().map(t => t.name)
+  };
 
   save();
   renderTasks();
