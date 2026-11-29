@@ -38,3 +38,7 @@ Tanpa konfigurasi Firebase, aplikasi tetap jalan dan menyimpan data di browser (
 - Teks pengguna di-escape sebelum ditampilkan; data dari localStorage dan akun divalidasi saat dimuat.
 - `firestore.rules` membatasi setiap pengguna hanya ke dokumennya sendiri (`users/{uid}`) dan membatasi ukuran data.
 - Konfigurasi web Firebase bukan rahasia; yang melindungi data adalah aturan Firestore di atas.
+
+## Deploy
+
+Setiap kali mengubah file JS atau CSS, naikkan angka `?v=` pada tag `<script>` dan `<link rel="stylesheet">` di `index.html` dan `login.html`, supaya browser tidak memakai versi lama dari cache (GitHub Pages menyimpan cache 10 menit).

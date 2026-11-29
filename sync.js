@@ -124,14 +124,19 @@ async function start() {
     const btn = ev && ev.currentTarget;
     if (btn) { btn.disabled = true; btn.textContent = "Keluar…"; }
     clearTimeout(timer);
-    // Simpan perubahan terakhir dulu, tapi jangan menunggu lebih dari 3 detik (misalnya saat offline).
-    if (ready) await Promise.race([push(), new Promise(r => setTimeout(r, 3000))]);
-    ready = false;
-    try { await authMod.signOut(auth); } catch {}
-    // Hapus data dari browser ini; salinannya tetap aman di akun.
-    try { localStorage.removeItem("fh.syncedUid"); } catch {}
-    App.applyState({ tasks: [], history: [], settings: App.getState().settings, stats: {} });
-    location.replace("login.html");
+    try {
+      // Simpan perubahan terakhir dulu, tapi jangan menunggu lebih dari 3 detik (misalnya saat offline).
+      if (ready) await Promise.race([push(), new Promise(r => setTimeout(r, 3000))]);
+      ready = false;
+      await authMod.signOut(auth);
+      // Hapus data dari browser ini; salinannya tetap aman di akun.
+      try { localStorage.removeItem("fh.syncedUid"); } catch {}
+      App.applyState({ tasks: [], history: [], settings: App.getState().settings, stats: {} });
+    } catch (e) {
+      console.error("Gagal keluar dengan bersih:", e);
+    } finally {
+      location.replace("login.html");
+    }
   }
 
   authMod.onAuthStateChanged(auth, (user) => {
