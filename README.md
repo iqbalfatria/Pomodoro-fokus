@@ -25,7 +25,7 @@ Tanpa konfigurasi Firebase, aplikasi tetap jalan dan menyimpan data di browser (
 3. **Authentication › Sign-in method** → aktifkan **Google**.
 4. **Authentication › Settings › Authorized domains** → tambahkan `iqbalfatria.github.io`.
 5. **Firestore Database** → *Create database* (production mode), lalu di tab **Rules** tempel isi `firestore.rules` dan *Publish*.
-6. Login Apple (opsional, perlu akun Apple Developer berbayar):
+6. Login Apple (opsional, perlu akun Apple Developer berbayar). Tombolnya disembunyikan; setelah langkah di bawah selesai, hapus atribut `hidden` pada `#btnApple` di `login.html`:
    - Di https://developer.apple.com buat **App ID** dengan *Sign in with Apple*, lalu **Services ID** (misalnya `com.contoh.fokus`).
    - Di Services ID, daftarkan domain `<project-id>.firebaseapp.com` dan return URL `https://<project-id>.firebaseapp.com/__/auth/handler`.
    - Buat **Key** dengan *Sign in with Apple*, unduh file `.p8`.
