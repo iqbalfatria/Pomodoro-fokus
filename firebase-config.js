@@ -1,12 +1,11 @@
-// Isi dengan konfigurasi web dari Firebase Console:
-// Project settings > General > Your apps > Web app > SDK setup and configuration > Config.
+// Konfigurasi web dari Firebase Console (Project settings > General > Your apps).
 // Nilai-nilai ini bukan rahasia; keamanan data diatur oleh firestore.rules.
-// Selama apiKey masih kosong, login dinonaktifkan dan aplikasi memakai penyimpanan lokal saja.
+// Kosongkan apiKey untuk menonaktifkan login dan memakai penyimpanan lokal saja.
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyDi7fleuf1_8CUaA2UpZRY8C0QsUIbQYuw",
+  authDomain: "pomodoro-fokus.firebaseapp.com",
+  projectId: "pomodoro-fokus",
+  storageBucket: "pomodoro-fokus.firebasestorage.app",
+  messagingSenderId: "810846929524",
+  appId: "1:810846929524:web:b9e2b2081959ba733e0721"
 };
