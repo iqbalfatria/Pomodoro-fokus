@@ -270,8 +270,6 @@ html:has(.auth-body) { height: 100%; }
 body.auth-body { min-height: 100%; display: grid; place-items: center; }
 .auth { width: 100%; display: grid; place-items: center; }
 .auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px 26px 22px; display: grid; gap: 22px; }
-.auth-back { color: var(--muted); font-size: .85rem; text-decoration: none; justify-self: start; }
-.auth-back:hover { color: var(--ink); }
 .auth-head { display: grid; gap: 10px; }
 .auth-mark { width: 44px; height: 44px; }
 .auth-mark-track { stroke: var(--focus-soft); }
